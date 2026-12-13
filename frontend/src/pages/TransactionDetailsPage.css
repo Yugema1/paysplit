@@ -1,0 +1,228 @@
+.transaction-details-page {
+  min-height: 100vh;
+  padding: 35px 20px;
+  background: #f5f6fa;
+  color: #252a32;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.transaction-details-header {
+  max-width: 710px;
+  min-height: 70px;
+  margin: 0 auto;
+  padding: 0 25px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.transaction-details-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #252a32;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.transaction-details-brand img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.transaction-close-button {
+  color: #737d89;
+  font-size: 30px;
+  font-weight: 300;
+  text-decoration: none;
+}
+
+.transaction-details-card {
+  max-width: 710px;
+  margin: 0 auto;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgba(25, 35, 50, 0.08);
+}
+
+.transaction-details-title {
+  padding: 25px 35px;
+  border-bottom: 1px solid #e6e8ec;
+}
+
+.transaction-details-title h1 {
+  margin: 0;
+  color: #252a32;
+  font-size: 23px;
+  font-weight: 550;
+}
+
+.transaction-details-summary {
+  padding: 40px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-bottom: 1px solid #e1e3e7;
+}
+
+.transaction-details-summary p {
+  margin: 0 0 12px;
+  color: #626b76;
+  font-size: 17px;
+}
+
+.transaction-details-summary h2 {
+  margin: 0 0 15px;
+  color: #111111;
+  font-size: clamp(32px, 7vw, 52px);
+  font-weight: 650;
+  letter-spacing: -1.5px;
+}
+
+.transaction-details-status {
+  padding: 9px 13px;
+  border-radius: 22px;
+  font-size: 13px;
+}
+
+.transaction-details-status.success {
+  background: #e8f5ed;
+  color: #39865b;
+}
+
+.transaction-details-status.pending {
+  background: #fff4dc;
+  color: #a47720;
+}
+
+.transaction-details-status.failed {
+  background: #fff0f0;
+  color: #bd5e5e;
+}
+
+.transaction-details-information {
+  padding: 45px 35px;
+  display: grid;
+  gap: 27px;
+  border-bottom: 1px solid #e1e3e7;
+}
+
+.transaction-details-information > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 25px;
+}
+
+.transaction-details-information span {
+  color: #858b93;
+  font-size: 15px;
+}
+
+.transaction-details-information strong {
+  color: #252a32;
+  font-size: 15px;
+  font-weight: 550;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.transaction-details-footer {
+  min-height: 110px;
+  padding: 25px 35px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.transaction-details-footer button {
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: #252a32;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.transaction-details-footer button:hover {
+  color: #299ee9;
+}
+
+.transaction-details-disclaimer {
+  max-width: 710px;
+  margin: 17px auto 0;
+  color: #858b93;
+  font-size: 10px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.transaction-not-found {
+  max-width: 500px;
+  margin: 100px auto;
+  padding: 35px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.transaction-not-found h1 {
+  font-size: 21px;
+}
+
+.transaction-not-found p {
+  color: #858b93;
+  font-size: 13px;
+}
+
+.transaction-not-found a {
+  color: #299ee9;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+@media (max-width: 550px) {
+  .transaction-details-page {
+    padding: 15px 10px;
+  }
+
+  .transaction-details-header {
+    min-height: 60px;
+    padding: 0 17px;
+  }
+
+  .transaction-details-title {
+    padding: 22px 20px;
+  }
+
+  .transaction-details-title h1 {
+    font-size: 20px;
+  }
+
+  .transaction-details-summary {
+    padding: 35px 15px;
+  }
+
+  .transaction-details-information {
+    padding: 30px 20px;
+    gap: 23px;
+  }
+
+  .transaction-details-information > div {
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .transaction-details-information strong {
+    text-align: left;
+  }
+
+  .transaction-details-footer {
+    min-height: 80px;
+    padding: 15px 20px;
+  }
+}
