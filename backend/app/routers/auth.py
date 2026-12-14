@@ -1,10 +1,20 @@
 import jwt
+import time
 
+from collections import defaultdict, deque
+from threading import Lock
 from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Request,
+    status,
+)
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from app.database import get_db
@@ -20,6 +30,50 @@ from app.security import (
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 bearer_scheme = HTTPBearer()
+
+# Basic in-memory login rate limiter.
+LOGIN_ATTEMPT_LIMIT = 5
+LOGIN_WINDOW_SECONDS = 60
+
+login_attempts = defaultdict(deque)
+login_attempts_lock = Lock()
+
+
+def enforce_login_rate_limit(request: Request):
+    client_ip = (
+        request.client.host
+        if request.client
+        else "unknown"
+    )
+
+    current_time = time.monotonic()
+
+    with login_attempts_lock:
+        attempts = login_attempts[client_ip]
+
+        # Remove attempts outside the 60-second window.
+        while (
+            attempts
+            and current_time - attempts[0] >= LOGIN_WINDOW_SECONDS
+        ):
+            attempts.popleft()
+
+        if len(attempts) >= LOGIN_ATTEMPT_LIMIT:
+            retry_after = max(
+                1,
+                int(
+                    LOGIN_WINDOW_SECONDS
+                    - (current_time - attempts[0])
+                ),
+            )
+
+            raise HTTPException(
+                status_code=429,
+                detail="Too many login attempts. Please try again shortly.",
+                headers={"Retry-After": str(retry_after)},
+            )
+
+        attempts.append(current_time)
 
 
 @router.post(
@@ -71,9 +125,13 @@ def register_user(
 
 @router.post("/login", response_model=TokenResponse)
 def login_user(
+    request: Request,
     login_data: UserLogin,
     db: Session = Depends(get_db),
 ):
+    # Check the rate limit before processing credentials.
+    enforce_login_rate_limit(request)
+
     email = str(login_data.email).lower()
 
     user = db.scalar(

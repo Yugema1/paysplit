@@ -15,7 +15,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Uuid
 
 from app.database import Base
-
+from decimal import Decimal
 
 def current_time():
     return datetime.now(timezone.utc)
@@ -60,9 +60,9 @@ class Wallet(Base):
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     category: Mapped[str] = mapped_column(String(100), nullable=False)
-    target: Mapped[float | None] = mapped_column(Numeric(14, 2), nullable=True)
+    target: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     description: Mapped[str] = mapped_column(String(500), default="")
-    balance: Mapped[float] = mapped_column(Numeric(14, 2), default=0)
+    balance: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=current_time
@@ -86,7 +86,7 @@ class Beneficiary(Base):
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     category: Mapped[str] = mapped_column(String(100), nullable=False)
     bank_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    account_number: Mapped[str] = mapped_column(String(30), nullable=False)
+    account_number: Mapped[str] = mapped_column(String(255), nullable=False)
     account_name: Mapped[str] = mapped_column(String(150), nullable=False)
     narration: Mapped[str] = mapped_column(String(500), default="")
 
@@ -140,7 +140,7 @@ class SplitRule(Base):
 
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     method: Mapped[str] = mapped_column(String(30), nullable=False)
-    value: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     priority: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(20), default="Draft")
 
@@ -185,7 +185,7 @@ class Transaction(Base):
     destination_type: Mapped[str] = mapped_column(String(30), nullable=False)
     category: Mapped[str] = mapped_column(String(100), nullable=False)
     status: Mapped[str] = mapped_column(String(30), nullable=False)
-    amount: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     settlement_reference: Mapped[str | None] = mapped_column(
         String(100), nullable=True
     )

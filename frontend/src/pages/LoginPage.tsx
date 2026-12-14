@@ -119,7 +119,7 @@ function LoginPage() {
                 checked={remember}
                 onChange={(event) => setRemember(event.target.checked)}
               />
-              <span>Remember for 30 days</span>
+              <span>Remember me on this device</span>
             </label>
 
             <a href="/forgot-password" className="forgot-link">

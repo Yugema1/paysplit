@@ -21,14 +21,26 @@ router = APIRouter(
 )
 
 
+def validate_rule_value(method: str, value: Decimal):
+    if value <= 0:
+        raise HTTPException(
+            status_code=422,
+            detail="Split rule value must be greater than zero."
+        )
+
+    if method == "Percentage" and value > Decimal("100"):
+        raise HTTPException(
+            status_code=422,
+            detail="Percentage cannot exceed 100."
+        )
+
+
 def verify_destination(
     db: Session,
     user_id: UUID,
     wallet_id: UUID | None,
     beneficiary_id: UUID | None,
 ):
-    """Ensure the selected destination belongs to the current user."""
-
     if wallet_id is not None:
         wallet = db.scalar(
             select(Wallet).where(
@@ -96,6 +108,11 @@ def create_split_rule(
         rule_data.beneficiary_id
     )
 
+    validate_rule_value(
+        rule_data.method,
+        rule_data.value
+    )
+
     rule = SplitRule(
         user_id=current_user.id,
         wallet_id=rule_data.wallet_id,
@@ -131,13 +148,11 @@ def get_split_rules(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    rules = db.scalars(
+    return db.scalars(
         select(SplitRule)
         .where(SplitRule.user_id == current_user.id)
         .order_by(SplitRule.priority.asc())
     ).all()
-
-    return rules
 
 
 @router.get(
@@ -181,11 +196,10 @@ def update_split_rule(
     new_method = updates.get("method", rule.method)
     new_value = updates.get("value", rule.value)
 
-    if new_method == "Percentage" and Decimal(str(new_value)) > 100:
-        raise HTTPException(
-            status_code=422,
-            detail="Percentage cannot exceed 100."
-        )
+    validate_rule_value(
+        new_method,
+        Decimal(str(new_value))
+    )
 
     for field, value in updates.items():
         setattr(rule, field, value)

@@ -6,6 +6,7 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 class Settings(BaseSettings):
     database_url: str
     secret_key: str
+    encryption_key: str
     access_token_expire_minutes: int = 30
 
     model_config = SettingsConfigDict(

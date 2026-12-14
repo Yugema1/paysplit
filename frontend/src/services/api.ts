@@ -2,10 +2,12 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
 ).replace(/\/+$/, '')
 
+const TOKEN_KEY = 'paysplit_access_token'
+
 export function getAccessToken(): string | null {
   return (
-    localStorage.getItem('paysplit_access_token') ||
-    sessionStorage.getItem('paysplit_access_token')
+    localStorage.getItem(TOKEN_KEY) ||
+    sessionStorage.getItem(TOKEN_KEY)
   )
 }
 
@@ -13,16 +15,16 @@ export function saveAccessToken(
   token: string,
   remember: boolean
 ): void {
-  localStorage.removeItem('paysplit_access_token')
-  sessionStorage.removeItem('paysplit_access_token')
+  localStorage.removeItem(TOKEN_KEY)
+  sessionStorage.removeItem(TOKEN_KEY)
 
   const storage = remember ? localStorage : sessionStorage
-  storage.setItem('paysplit_access_token', token)
+  storage.setItem(TOKEN_KEY, token)
 }
 
 export function clearAccessToken(): void {
-  localStorage.removeItem('paysplit_access_token')
-  sessionStorage.removeItem('paysplit_access_token')
+  localStorage.removeItem(TOKEN_KEY)
+  sessionStorage.removeItem(TOKEN_KEY)
 }
 
 export async function apiRequest<T>(
@@ -44,6 +46,21 @@ export async function apiRequest<T>(
     ...options,
     headers,
   })
+
+  // Handle expired or invalid authentication centrally.
+  if (response.status === 401) {
+    clearAccessToken()
+
+    // Don't redirect when the user is already on a public page.
+    if (
+      window.location.pathname !== '/login' &&
+      window.location.pathname !== '/register'
+    ) {
+      window.location.replace('/login')
+    }
+
+    throw new Error('Your session has expired. Please log in again.')
+  }
 
   const data = await response.json().catch(() => null)
 

@@ -6,6 +6,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.encryption import (
+    encrypt_account_number,
+    decrypt_account_number,
+)
 from app.models import User, Beneficiary
 from app.routers.auth import get_current_user
 from app.schemas import (
@@ -22,7 +26,9 @@ router = APIRouter(
 
 
 def format_beneficiary(beneficiary: Beneficiary):
-    account_number = beneficiary.account_number
+    account_number = decrypt_account_number(
+        beneficiary.account_number
+    )
 
     masked_number = (
         "*" * max(0, len(account_number) - 4)
@@ -56,7 +62,9 @@ def create_beneficiary(
         name=beneficiary_data.name,
         category=beneficiary_data.category,
         bank_name=beneficiary_data.bank_name,
-        account_number=beneficiary_data.account_number,
+        account_number=encrypt_account_number(
+            beneficiary_data.account_number
+        ),
         account_name=beneficiary_data.account_name,
         narration=beneficiary_data.narration,
     )
@@ -144,10 +152,20 @@ def update_beneficiary(
     updates = beneficiary_data.model_dump(exclude_unset=True)
 
     for field, value in updates.items():
+        if field == "account_number" and value is not None:
+            value = encrypt_account_number(value)
+
         setattr(beneficiary, field, value)
 
-    db.commit()
-    db.refresh(beneficiary)
+    try:
+        db.commit()
+        db.refresh(beneficiary)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="Could not update beneficiary.",
+        )
 
     return format_beneficiary(beneficiary)
 
