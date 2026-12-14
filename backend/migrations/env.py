@@ -1,9 +1,8 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import pool
 
-from app.database import Base, engine, settings
+from app.database import Base, engine, get_database_url
 from app import models
 
 config = context.config
@@ -11,21 +10,17 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Make sure Alembic uses the database URL from our .env file.
 config.set_main_option(
     "sqlalchemy.url",
-    settings.database_url.replace("%", "%%")
+    get_database_url().replace("%", "%%"),
 )
 
-# Import all models so Alembic can detect their tables.
 target_metadata = Base.metadata
 
 
 def run_migrations_offline():
-    url = settings.database_url
-
     context.configure(
-        url=url,
+        url=get_database_url(),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},

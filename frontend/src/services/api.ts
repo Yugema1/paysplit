@@ -1,4 +1,6 @@
-const API_BASE_URL = 'http://127.0.0.1:8000'
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+).replace(/\/+$/, '')
 
 export function getAccessToken(): string | null {
   return (
@@ -28,9 +30,11 @@ export async function apiRequest<T>(
   options: RequestInit = {}
 ): Promise<T> {
   const token = getAccessToken()
-
   const headers = new Headers(options.headers)
-  headers.set('Content-Type', 'application/json')
+
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
 
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)

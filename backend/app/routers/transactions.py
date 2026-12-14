@@ -29,6 +29,15 @@ def create_transaction(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail=(
+            "Payment processing is not enabled. "
+            "Transactions can only be created through an approved "
+            "payment-provider sandbox integration."
+        ),
+    )
+
     destination = None
     destination_type = None
     wallet_id = None
