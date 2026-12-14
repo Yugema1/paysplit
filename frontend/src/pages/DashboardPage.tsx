@@ -6,7 +6,12 @@ import {
   clearAccessToken,
 } from '../services/api'
 
-type ActivityFilter = 'All Transactions' | 'Wallets' | 'Beneficiaries'
+type ActivityFilter =
+  | 'All'
+  | 'Transactions'
+  | 'Wallets'
+  | 'Beneficiaries'
+  | 'Split Rules'
 
 interface User {
   id: string
@@ -62,7 +67,7 @@ const formatCurrency = (amount: number) =>
 
 function DashboardPage() {
   const [activeFilter, setActiveFilter] =
-    useState<ActivityFilter>('All Transactions')
+    useState<ActivityFilter>('All')
 
   const [showNotification, setShowNotification] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
@@ -142,17 +147,23 @@ function DashboardPage() {
     (rule) => rule.status === 'Active'
   )
 
-  const filteredTransactions = transactions.filter((transaction) => {
-    if (activeFilter === 'Wallets') {
-      return transaction.destination_type.toLowerCase() === 'wallet'
-    }
+  const showTransactions =
+    activeFilter === 'All' || activeFilter === 'Transactions'
 
-    if (activeFilter === 'Beneficiaries') {
-      return transaction.destination_type.toLowerCase() === 'beneficiary'
-    }
+  const showWallets =
+    activeFilter === 'All' || activeFilter === 'Wallets'
 
-    return true
-  })
+  const showBeneficiaries =
+    activeFilter === 'All' || activeFilter === 'Beneficiaries'
+
+  const showRules =
+    activeFilter === 'All' || activeFilter === 'Split Rules'
+
+  const hasVisibleActivity =
+    (showTransactions && transactions.length > 0) ||
+    (showWallets && wallets.length > 0) ||
+    (showBeneficiaries && beneficiaries.length > 0) ||
+    (showRules && rules.length > 0)
 
   return (
     <main className="dashboard-page">
@@ -417,9 +428,10 @@ function DashboardPage() {
             <h3>Recent Activity &amp; Splits</h3>
 
             <div className="activity-controls">
+
               <div className="activity-filters">
                 {(
-                  ['All Transactions', 'Wallets', 'Beneficiaries'] as ActivityFilter[]
+                  ['All', 'Transactions', 'Wallets', 'Beneficiaries', 'Split Rules'] as ActivityFilter[]
                 ).map((filter) => (
                   <button
                     key={filter}
@@ -450,9 +462,11 @@ function DashboardPage() {
                 </tr>
               </thead>
 
+
+
               <tbody>
-                {filteredTransactions.map((transaction) => (
-                  <tr key={transaction.id}>
+                {showTransactions && transactions.map((transaction) => (
+                  <tr key={`transaction-${transaction.id}`}>
                     <td>↗</td>
                     <td>{transaction.destination}</td>
                     <td>{transaction.category}</td>
@@ -463,10 +477,47 @@ function DashboardPage() {
                     <td>{formatCurrency(Number(transaction.amount))}</td>
                   </tr>
                 ))}
+
+                {showWallets && wallets.map((wallet) => (
+                  <tr key={`wallet-${wallet.id}`}>
+                    <td>▱</td>
+                    <td>{wallet.name}</td>
+                    <td>{wallet.category}</td>
+                    <td>—</td>
+                    <td>Available</td>
+                    <td>{formatCurrency(Number(wallet.balance))}</td>
+                  </tr>
+                ))}
+
+                {showBeneficiaries && beneficiaries.map((beneficiary) => (
+                  <tr key={`beneficiary-${beneficiary.id}`}>
+                    <td>↗</td>
+                    <td>{beneficiary.name}</td>
+                    <td>{beneficiary.bank_name}</td>
+                    <td>—</td>
+                    <td>Configured</td>
+                    <td>—</td>
+                  </tr>
+                ))}
+
+                {showRules && rules.map((rule) => (
+                  <tr key={`rule-${rule.id}`}>
+                    <td>⇄</td>
+                    <td>{rule.name}</td>
+                    <td>Split Rule · {rule.method}</td>
+                    <td>—</td>
+                    <td>{rule.status}</td>
+                    <td>
+                      {Number(rule.value).toLocaleString('en-NG')}
+                      {rule.method === 'Percentage' ? '%' : ' NGN'}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
+
             </table>
 
-            {!loading && filteredTransactions.length === 0 && (
+            {!loading && !hasVisibleActivity && (
               <div className="empty-activity">
                 <div className="empty-activity-icon">↗</div>
                 <h3>No activity yet</h3>

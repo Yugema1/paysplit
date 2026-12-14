@@ -1128,3 +1128,115 @@
   align-items: center;
   text-decoration: none;
 }
+
+.activity-filters {
+  flex-wrap: wrap;
+}
+
+.activity-table td {
+  padding: 13px 8px;
+  border-bottom: 1px solid #edf0f3;
+  color: #526170;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.activity-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Professional dashboard wallet list */
+
+.wallet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.wallet-list .wallet-dashboard-link {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 13px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px 12px;
+  background: #ffffff;
+  border: 1px solid #edf0f3;
+  border-radius: 10px;
+  color: #263442;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.wallet-list .wallet-dashboard-link:hover {
+  background: #f5faff;
+  border-color: #c8e2f3;
+}
+
+.wallet-list .wallet-dashboard-link strong:first-child {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.wallet-list .wallet-dashboard-link span {
+  font-size: 9px;
+  color: #84909b;
+}
+
+.wallet-list .wallet-dashboard-link strong:last-child {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font-size: 11px;
+  color: #168bd5;
+  text-align: right;
+}
+
+.wallet-information-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #edf0f3;
+  border-radius: 12px;
+}
+
+.wallet-information-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.wallet-information-card span {
+  color: #84909b;
+  font-size: 10px;
+}
+
+.wallet-information-card strong {
+  color: #263442;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.wallet-form-error {
+  color: #c0392b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.details-save-button:disabled,
+.details-cancel-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 550px) {
+  .wallet-information-card {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+}

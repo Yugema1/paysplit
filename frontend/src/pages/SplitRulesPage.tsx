@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import './SplitRulesPage.css'
 import logo from '../assets/logo-transparent.png'
+import { apiRequest } from '../services/api'
 
 type Wallet = {
   id: string
   name: string
   category: string
   target: number | null
-  description: string
+  description: string | null
   balance: number
 }
 
@@ -15,11 +16,10 @@ type Beneficiary = {
   id: string
   name: string
   category: string
-  bankName: string
-  accountNumber: string
-  accountName: string
-  narration: string
-  dateAdded: string
+  bank_name: string
+  account_name: string
+  account_number_masked: string
+  narration: string | null
 }
 
 type DestinationType = 'Wallet' | 'Beneficiary'
@@ -41,9 +41,18 @@ type SplitRule = {
   updatedAt: string
 }
 
-const RULES_STORAGE_KEY = 'paysplit-demo-split-rules'
-const WALLETS_STORAGE_KEY = 'paysplit-demo-wallets'
-const BENEFICIARIES_STORAGE_KEY = 'paysplit-demo-beneficiaries'
+type ApiSplitRule = {
+  id: string
+  name: string
+  wallet_id: string | null
+  beneficiary_id: string | null
+  method: AllocationMethod
+  value: number | string
+  priority: number
+  status: RuleStatus
+  created_at: string
+  updated_at: string
+}
 
 function formatCurrency(amount: number) {
   return `₦${amount.toLocaleString('en-NG', {
@@ -57,6 +66,7 @@ function SplitRulesPage() {
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([])
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
 
   const [filter, setFilter] = useState<'All' | RuleStatus>('All')
   const [showForm, setShowForm] = useState(false)
@@ -73,76 +83,66 @@ function SplitRulesPage() {
   const [value, setValue] = useState('')
   const [priority, setPriority] = useState('1')
 
-  // Load saved demo data and migrate older rule formats.
-  useEffect(() => {
+  // Convert the backend response into the format used by this page.
+
+  // Load authenticated account data from the backend.
+  async function loadPageData() {
+    setLoading(true)
+
     try {
-      const savedRules = localStorage.getItem(RULES_STORAGE_KEY)
-      const savedWallets = localStorage.getItem(WALLETS_STORAGE_KEY)
-      const savedBeneficiaries = localStorage.getItem(
-        BENEFICIARIES_STORAGE_KEY,
-      )
-
-      const loadedWallets = savedWallets
-        ? (JSON.parse(savedWallets) as Wallet[])
-        : []
-
-      const loadedBeneficiaries = savedBeneficiaries
-        ? (JSON.parse(savedBeneficiaries) as Beneficiary[])
-        : []
+      const [loadedWallets, loadedBeneficiaries] =
+        await Promise.all([
+          apiRequest<Wallet[]>('/api/wallets'),
+          apiRequest<Beneficiary[]>('/api/beneficiaries'),
+        ])
 
       setWallets(loadedWallets)
       setBeneficiaries(loadedBeneficiaries)
 
-      if (savedRules) {
-        const oldRules = JSON.parse(savedRules) as Record<string, unknown>[]
+      // Load rules after destinations are available.
+      const loadedRules = await apiRequest<ApiSplitRule[]>(
+        '/api/split-rules',
+      )
 
-        const migratedRules: SplitRule[] = oldRules.map((oldRule) => {
-          const type = oldRule.destinationType as DestinationType
-          const id = String(oldRule.destinationId ?? '')
+      const mappedRules = loadedRules.map((rule) => {
+        const isWallet = Boolean(rule.wallet_id)
+        const destinationId = (
+          rule.wallet_id || rule.beneficiary_id
+        ) as string
 
-          const wallet = loadedWallets.find((item) => item.id === id)
-          const beneficiary = loadedBeneficiaries.find(
-            (item) => item.id === id,
-          )
-
-          const methodValue =
-            oldRule.method ?? oldRule.allocationMethod
-
-          const allocationValue =
-            oldRule.value ?? oldRule.allocationValue
-
-          return {
-            id: String(oldRule.id),
-            name: String(oldRule.name ?? ''),
-            destinationType: type,
-            destinationId: id,
-            destinationName:
-              String(oldRule.destinationName ?? '') ||
-              wallet?.name ||
-              beneficiary?.name ||
-              'Unknown destination',
-            destinationCategory:
-              String(oldRule.destinationCategory ?? '') ||
-              wallet?.category ||
-              beneficiary?.category ||
-              '',
-            method: methodValue as AllocationMethod,
-            value: Number(allocationValue),
-            priority: Number(oldRule.priority ?? 1),
-            status: oldRule.status as RuleStatus,
-            createdAt: String(oldRule.createdAt ?? new Date().toISOString()),
-            updatedAt: String(oldRule.updatedAt ?? new Date().toISOString()),
-          }
-        })
-
-        setRules(migratedRules)
-
-        // Save the standardised format so every page reads the same data.
-        localStorage.setItem(
-          RULES_STORAGE_KEY,
-          JSON.stringify(migratedRules),
+        const wallet = loadedWallets.find(
+          (item) => item.id === destinationId,
         )
-      }
+
+        const beneficiary = loadedBeneficiaries.find(
+          (item) => item.id === destinationId,
+        )
+
+        return {
+          id: rule.id,
+          name: rule.name,
+          destinationType: isWallet
+            ? 'Wallet'
+            : 'Beneficiary',
+          destinationId,
+          destinationName:
+            wallet?.name ||
+            beneficiary?.name ||
+            'Unknown destination',
+          destinationCategory:
+            wallet?.category ||
+            beneficiary?.category ||
+            '',
+          method: rule.method,
+          value: Number(rule.value),
+          priority: rule.priority,
+          status: rule.status,
+          createdAt: rule.created_at,
+          updatedAt: rule.updated_at,
+        } as SplitRule
+      })
+
+      setRules(mappedRules)
 
       // Read destination details from the URL.
       const params = new URLSearchParams(window.location.search)
@@ -156,7 +156,9 @@ function SplitRulesPage() {
       ) {
         const destinationExists =
           requestedType === 'Wallet'
-            ? loadedWallets.some((item) => item.id === requestedId)
+            ? loadedWallets.some(
+                (item) => item.id === requestedId,
+              )
             : loadedBeneficiaries.some(
                 (item) => item.id === requestedId,
               )
@@ -171,11 +173,19 @@ function SplitRulesPage() {
           )
         }
       }
-    } catch {
-      setMessage('Could not load your saved demo data.')
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Could not load your account data.',
+      )
     } finally {
       setLoading(false)
     }
+  }
+
+  useEffect(() => {
+    loadPageData()
   }, [])
 
   const destinations = useMemo(() => {
@@ -222,15 +232,6 @@ function SplitRulesPage() {
   const draftCount = rules.filter(
     (rule) => rule.status === 'Draft',
   ).length
-
-  function persistRules(updatedRules: SplitRule[]) {
-    localStorage.setItem(
-      RULES_STORAGE_KEY,
-      JSON.stringify(updatedRules),
-    )
-
-    setRules(updatedRules)
-  }
 
   function resetForm() {
     setRuleName('')
@@ -323,8 +324,7 @@ function SplitRulesPage() {
     setShowReview(true)
   }
 
-  function saveRule(status: RuleStatus) {
-    // Validate again before saving.
+  async function saveRule(status: RuleStatus) {
     if (!validateRule()) {
       setShowReview(false)
       return
@@ -335,36 +335,52 @@ function SplitRulesPage() {
       return
     }
 
-    const now = new Date().toISOString()
-
-    const existingRule = rules.find(
-      (rule) => rule.id === editingId,
-    )
-
-    const newRule: SplitRule = {
-      id: editingId ?? crypto.randomUUID(),
-      name: ruleName.trim(),
-      destinationType,
-      destinationId,
-      destinationName: selectedDestination.name,
-      destinationCategory: selectedDestination.category,
-      method,
-      value: Number(value),
-      priority: Number(priority),
-      status,
-      createdAt: existingRule?.createdAt ?? now,
-      updatedAt: now,
-    }
+    setSaving(true)
+    setMessage('')
 
     try {
-      const updatedRules = editingId
-        ? rules.map((rule) =>
-            rule.id === editingId ? newRule : rule,
-          )
-        : [...rules, newRule]
+      if (editingId) {
+        // The current backend update schema does not support
+        // changing the destination of an existing rule.
+        await apiRequest<ApiSplitRule>(
+          `/api/split-rules/${editingId}`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify({
+              name: ruleName.trim(),
+              method,
+              value: Number(value),
+              priority: Number(priority),
+              status,
+            }),
+          },
+        )
+      } else {
+        await apiRequest<ApiSplitRule>(
+          '/api/split-rules',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              name: ruleName.trim(),
+              wallet_id:
+                destinationType === 'Wallet'
+                  ? destinationId
+                  : null,
+              beneficiary_id:
+                destinationType === 'Beneficiary'
+                  ? destinationId
+                  : null,
+              method,
+              value: Number(value),
+              priority: Number(priority),
+              status,
+            }),
+          },
+        )
+      }
 
-      persistRules(updatedRules)
       resetForm()
+      await loadPageData()
 
       setMessage(
         status === 'Active'
@@ -373,42 +389,72 @@ function SplitRulesPage() {
             ? 'Split rule saved as a draft.'
             : 'Split rule updated successfully.',
       )
-    } catch {
-      setMessage('Could not save this split rule. Please try again.')
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Could not save this split rule.',
+      )
+    } finally {
+      setSaving(false)
     }
   }
 
-  function changeRuleStatus(rule: SplitRule, status: RuleStatus) {
-    const updatedRules = rules.map((item) =>
-      item.id === rule.id
-        ? { ...item, status, updatedAt: new Date().toISOString() }
-        : item,
-    )
+  async function changeRuleStatus(
+    rule: SplitRule,
+    status: RuleStatus,
+  ) {
+    setSaving(true)
+    setMessage('')
 
     try {
-      persistRules(updatedRules)
+      await apiRequest<ApiSplitRule>(
+        `/api/split-rules/${rule.id}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ status }),
+        },
+      )
+
+      await loadPageData()
       setMessage(`Rule ${status.toLowerCase()} successfully.`)
-    } catch {
-      setMessage('Could not update this rule.')
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Could not update this rule.',
+      )
+    } finally {
+      setSaving(false)
     }
   }
 
-  function deleteRule(ruleId: string) {
+  async function deleteRule(ruleId: string) {
     const confirmed = window.confirm(
       'Delete this demo split rule? This action cannot be undone.',
     )
 
     if (!confirmed) return
 
+    setSaving(true)
+    setMessage('')
+
     try {
-      const updatedRules = rules.filter(
-        (rule) => rule.id !== ruleId,
+      await apiRequest<void>(
+        `/api/split-rules/${ruleId}`,
+        { method: 'DELETE' },
       )
 
-      persistRules(updatedRules)
+      await loadPageData()
       setMessage('Demo split rule deleted.')
-    } catch {
-      setMessage('Could not delete this rule.')
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Could not delete this rule.',
+      )
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -456,15 +502,16 @@ function SplitRulesPage() {
           <button
             className="split-create-button"
             onClick={openCreateForm}
+            disabled={saving}
           >
             + Create Split Rule
           </button>
         </div>
 
         <div className="split-demo-notice">
-          <strong>Demo mode:</strong> These rules are saved only in this
-          browser. Activating a rule does not transfer money or execute
-          payments.
+          <strong>Demo mode:</strong> These rules are saved to your
+          authenticated account. Activating a rule does not transfer
+          money or execute payments.
         </div>
 
         <section className="split-overview">
@@ -598,7 +645,10 @@ function SplitRulesPage() {
 
                       <td>
                         <div className="split-row-actions">
-                          <button onClick={() => openEditForm(rule)}>
+                          <button
+                            onClick={() => openEditForm(rule)}
+                            disabled={saving}
+                          >
                             Edit
                           </button>
 
@@ -607,6 +657,7 @@ function SplitRulesPage() {
                               onClick={() =>
                                 changeRuleStatus(rule, 'Paused')
                               }
+                              disabled={saving}
                             >
                               Pause
                             </button>
@@ -615,6 +666,7 @@ function SplitRulesPage() {
                               onClick={() =>
                                 changeRuleStatus(rule, 'Active')
                               }
+                              disabled={saving}
                             >
                               Activate
                             </button>
@@ -623,6 +675,7 @@ function SplitRulesPage() {
                           <button
                             className="delete"
                             onClick={() => deleteRule(rule.id)}
+                            disabled={saving}
                           >
                             Delete
                           </button>
@@ -684,6 +737,7 @@ function SplitRulesPage() {
                 <form onSubmit={continueToReview}>
                   <div className="split-form-field">
                     <label htmlFor="rule-name">Rule Name *</label>
+
                     <input
                       id="rule-name"
                       value={ruleName}
@@ -691,7 +745,7 @@ function SplitRulesPage() {
                         setRuleName(event.target.value)
                       }
                       placeholder="e.g. Monthly Savings"
-                      maxLength={60}
+                      maxLength={100}
                       required
                     />
                   </div>
@@ -705,6 +759,7 @@ function SplitRulesPage() {
                       <select
                         id="destination-type"
                         value={destinationType}
+                        disabled={Boolean(editingId)}
                         onChange={(event) => {
                           setDestinationType(
                             event.target.value as DestinationType,
@@ -725,6 +780,7 @@ function SplitRulesPage() {
                       <select
                         id="rule-destination"
                         value={destinationId}
+                        disabled={Boolean(editingId)}
                         onChange={(event) =>
                           setDestinationId(event.target.value)
                         }
@@ -744,7 +800,14 @@ function SplitRulesPage() {
                     </div>
                   </div>
 
-                  {destinations.length === 0 && (
+                  {editingId && (
+                    <p className="split-field-hint">
+                      The destination cannot be changed when editing an
+                      existing rule.
+                    </p>
+                  )}
+
+                  {destinations.length === 0 && !editingId && (
                     <p className="split-field-hint">
                       You have no saved {destinationType.toLowerCase()}s.
                       Create one on the{' '}
@@ -852,6 +915,7 @@ function SplitRulesPage() {
                       type="button"
                       className="split-cancel-button"
                       onClick={resetForm}
+                      disabled={saving}
                     >
                       Cancel
                     </button>
@@ -859,6 +923,7 @@ function SplitRulesPage() {
                     <button
                       type="submit"
                       className="split-save-button"
+                      disabled={saving}
                     >
                       Review Rule
                     </button>
@@ -931,6 +996,7 @@ function SplitRulesPage() {
                     type="button"
                     className="split-cancel-button"
                     onClick={() => setShowReview(false)}
+                    disabled={saving}
                   >
                     Back to Edit
                   </button>
@@ -939,6 +1005,7 @@ function SplitRulesPage() {
                     type="button"
                     className="split-draft-button"
                     onClick={() => saveRule('Draft')}
+                    disabled={saving}
                   >
                     Save as Draft
                   </button>
@@ -947,8 +1014,9 @@ function SplitRulesPage() {
                     type="button"
                     className="split-save-button"
                     onClick={() => saveRule('Active')}
+                    disabled={saving}
                   >
-                    Confirm & Activate
+                    {saving ? 'Saving...' : 'Confirm & Activate'}
                   </button>
                 </div>
               </>
