@@ -40,7 +40,7 @@ app.include_router(split_rules_router)
 app.include_router(transactions_router)
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def home():
     return {
         "message": "Welcome to the PaySplit API",
@@ -48,7 +48,7 @@ def home():
     }
 
 
-@app.get("/api/health")
+@app.api_route("/api/health", methods=["GET", "HEAD"])
 def health_check():
     return {
         "status": "healthy",
