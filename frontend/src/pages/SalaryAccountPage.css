@@ -1,0 +1,381 @@
+.salary-account-page {
+  min-height: 100vh;
+}
+
+.salary-loading {
+  padding: 60px 20px;
+  text-align: center;
+  color: #64748b;
+}
+
+.salary-back-link {
+  color: #299ee9;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.salary-logout-button {
+  border: none;
+  background: #f1f6fa;
+  color: #344054;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.salary-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 35px 5% 25px;
+}
+
+.salary-eyebrow {
+  color: #299ee9;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.salary-page-heading h1 {
+  margin: 8px 0;
+  color: #182b49;
+  font-size: clamp(25px, 3vw, 34px);
+}
+
+.salary-page-heading p {
+  color: #788596;
+  font-size: 13px;
+}
+
+.salary-account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.8fr);
+  gap: 22px;
+  padding: 10px 5% 35px;
+  align-items: start;
+}
+
+.salary-account-main {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.salary-account-card {
+  padding: 28px;
+  border-radius: 15px;
+  color: white;
+  background: linear-gradient(125deg, #142f59, #2876b9);
+  box-shadow: 0 10px 25px rgba(24, 55, 95, 0.12);
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.salary-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.salary-card-label {
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  opacity: 0.8;
+}
+
+.salary-card-heading h2 {
+  font-size: 21px;
+  margin-top: 9px;
+}
+
+.salary-card-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.15);
+  font-size: 23px;
+}
+
+.salary-account-number {
+  margin: 28px 0 20px;
+}
+
+.salary-account-number span,
+.salary-account-holder span {
+  display: block;
+  font-size: 10px;
+  opacity: 0.75;
+  margin-bottom: 7px;
+}
+
+.salary-account-number strong {
+  font-size: clamp(15px, 2vw, 21px);
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+
+.salary-account-holder {
+  display: flex;
+  gap: 45px;
+  flex-wrap: wrap;
+}
+
+.salary-account-holder strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.salary-card-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  margin-top: 25px;
+  padding-top: 15px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  letter-spacing: 1px;
+  opacity: 0.8;
+}
+
+.salary-empty-account {
+  text-align: center;
+  padding: 25px 10px;
+}
+
+.salary-empty-icon {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  font-size: 24px;
+}
+
+.salary-empty-account h3 {
+  font-size: 16px;
+}
+
+.salary-empty-account p {
+  max-width: 340px;
+  margin: 9px auto 0;
+  font-size: 12px;
+  line-height: 1.6;
+  opacity: 0.8;
+}
+
+.salary-information-card,
+.salary-setup-card {
+  padding: 24px;
+  background: white;
+  border: 1px solid #edf1f5;
+  border-radius: 13px;
+  box-shadow: 0 5px 20px rgba(25, 48, 78, 0.035);
+}
+
+.salary-section-heading h2 {
+  color: #1d3150;
+  font-size: 16px;
+  margin-bottom: 7px;
+}
+
+.salary-section-heading p {
+  color: #8792a1;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.salary-information-list {
+  margin-top: 20px;
+}
+
+.salary-information-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 14px 0;
+  border-bottom: 1px solid #f0f2f5;
+  font-size: 12px;
+}
+
+.salary-information-list > div:last-child {
+  border-bottom: none;
+}
+
+.salary-information-list span {
+  color: #7c8796;
+}
+
+.salary-information-list strong {
+  color: #263b59;
+  text-align: right;
+}
+
+.salary-account-status {
+  font-size: 11px;
+}
+
+.salary-account-status.status-active {
+  color: #218653;
+}
+
+.salary-account-status.status-pending {
+  color: #b7791f;
+}
+
+.salary-account-status.status-failed {
+  color: #c44b4b;
+}
+
+.salary-empty-information {
+  margin-top: 18px;
+  color: #8792a1;
+  font-size: 12px;
+}
+
+.salary-setup-card form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 25px;
+}
+
+.salary-setup-card label {
+  color: #34445c;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+
+.salary-setup-card input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dce4ed;
+  border-radius: 8px;
+  padding: 13px;
+  outline: none;
+  font-size: 13px;
+  color: #263b59;
+}
+
+.salary-setup-card input:focus {
+  border-color: #299ee9;
+  box-shadow: 0 0 0 3px rgba(41, 158, 233, 0.1);
+}
+
+.salary-setup-card form small {
+  color: #8792a1;
+  font-size: 10px;
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+.salary-submit-button {
+  border: none;
+  border-radius: 8px;
+  background: #299ee9;
+  color: white;
+  padding: 13px;
+  margin-top: 22px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.salary-submit-button:hover {
+  background: #1688d2;
+}
+
+.salary-submit-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.salary-setup-note {
+  display: flex;
+  gap: 10px;
+  padding: 13px;
+  margin-top: 22px;
+  border-radius: 8px;
+  background: #f0f7fd;
+  color: #5e7892;
+}
+
+.salary-setup-note span {
+  color: #299ee9;
+}
+
+.salary-setup-note p {
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.salary-message {
+  margin: 0 5% 15px;
+  padding: 13px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.salary-error {
+  background: #fff0f0;
+  color: #c44b4b;
+}
+
+.salary-success {
+  background: #eaf8ef;
+  color: #218653;
+}
+
+@media (max-width: 850px) {
+  .salary-account-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .salary-setup-card {
+    width: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .salary-page-heading {
+    padding: 25px 5% 18px;
+  }
+
+  .salary-account-layout {
+    padding-top: 5px;
+  }
+
+  .salary-account-card {
+    padding: 21px;
+  }
+
+  .salary-information-card,
+  .salary-setup-card {
+    padding: 19px;
+  }
+
+  .salary-account-holder {
+    gap: 20px;
+  }
+
+  .salary-information-list > div {
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .salary-information-list strong {
+    text-align: left;
+  }
+
+  .salary-back-link {
+    display: none;
+  }
+}

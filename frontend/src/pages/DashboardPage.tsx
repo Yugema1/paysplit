@@ -58,6 +58,25 @@ interface SplitRule {
   status: string
 }
 
+interface KYCProfile {
+  overall_status: string
+  profile_status: string
+  identity_status: string
+  liveness_status: string
+  liveness_required: boolean
+}
+
+interface SalaryAccount {
+  id: string
+  demo_bank_name: string
+  demo_account_name: string
+  demo_account_reference: string
+  status: string
+  expected_salary_day: number | null
+  created_at: string
+  updated_at: string
+}
+
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('en-NG', {
     style: 'currency',
@@ -78,6 +97,8 @@ function DashboardPage() {
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [rules, setRules] = useState<SplitRule[]>([])
+  const [kycProfile, setKycProfile] = useState<KYCProfile | null>(null)
+  const [salaryAccount, setSalaryAccount] = useState<SalaryAccount | null>(null)
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -100,12 +121,19 @@ function DashboardPage() {
           beneficiaryData,
           transactionData,
           ruleData,
+          kycData,
+          salaryData,
         ] = await Promise.all([
           apiRequest<User>('/api/auth/me'),
           apiRequest<Wallet[]>('/api/wallets'),
           apiRequest<Beneficiary[]>('/api/beneficiaries'),
           apiRequest<Transaction[]>('/api/transactions?limit=5'),
           apiRequest<SplitRule[]>('/api/split-rules'),
+          apiRequest<KYCProfile>('/api/kyc/me'),
+
+          // A missing salary account is an expected first-time state.
+          apiRequest<SalaryAccount>('/api/salary-account/me')
+            .catch(() => null),
         ])
 
         setUser(userData)
@@ -113,6 +141,8 @@ function DashboardPage() {
         setBeneficiaries(beneficiaryData)
         setTransactions(transactionData)
         setRules(ruleData)
+        setKycProfile(kycData)
+        setSalaryAccount(salaryData)
       } catch (err) {
         setError(
           err instanceof Error
@@ -246,7 +276,13 @@ function DashboardPage() {
       <section className="dashboard-welcome">
         <div className="welcome-text">
           <p className="welcome-eyebrow">YOUR FINANCIAL OVERVIEW</p>
-          <h1>Good {today.getHours() < 12 ? 'Morning' : today.getHours() < 17 ? 'Afternoon' : 'Evening'}, {firstName}!</h1>
+          <h1>
+            Good {today.getHours() < 12
+              ? 'Morning'
+              : today.getHours() < 17
+                ? 'Afternoon'
+                : 'Evening'}, {firstName}!
+          </h1>
           <p>{formattedDate}</p>
         </div>
 
@@ -280,19 +316,30 @@ function DashboardPage() {
       </section>
 
       <section className="onboarding-banner">
-        <div className="onboarding-icon">♙</div>
+        <div className="onboarding-icon">
+          {kycProfile?.overall_status === 'Approved' ? '✓' : '♙'}
+        </div>
 
         <div className="onboarding-text">
-          <h3>Account Verification</h3>
+          <h3>
+            {kycProfile?.overall_status === 'Approved'
+              ? 'Account Verified'
+              : 'Account Verification'}
+          </h3>
+
           <p>
-            Complete account verification to access additional
-            PaySplit features.
+            {kycProfile?.overall_status === 'Approved'
+              ? 'Your PaySplit demo onboarding has been completed successfully.'
+              : 'Complete account verification to access additional PaySplit features.'}
           </p>
         </div>
 
-        <button onClick={() => handleDemoAction('Account verification')}>
-          Complete Onboarding <span>→</span>
-        </button>
+        <a href="/kyc" className="kyc-onboarding-button">
+          {kycProfile?.overall_status === 'Approved'
+            ? 'View Verification'
+            : 'Complete Onboarding'}
+          <span>→</span>
+        </a>
       </section>
 
       {error && (
@@ -303,11 +350,53 @@ function DashboardPage() {
 
       <section className="account-summary">
         <div className="salary-balance">
-          <p className="summary-label">Salary Account Balance</p>
-          <h2>Not connected</h2>
-          <p className="account-details">
-            No salary account linked
-          </p>
+          <p className="summary-label">Salary Account</p>
+
+          {salaryAccount ? (
+            <>
+              <h2>{salaryAccount.demo_bank_name}</h2>
+
+              <p className="account-details">
+                {salaryAccount.demo_account_name}
+              </p>
+
+              <p className="salary-reference">
+                Reference: {salaryAccount.demo_account_reference}
+              </p>
+
+              <div className="salary-account-meta">
+                <span className={`salary-status status-${salaryAccount.status.toLowerCase()}`}>
+                  {salaryAccount.status}
+                </span>
+
+                {salaryAccount.expected_salary_day && (
+                  <span className="salary-payday">
+                    Payday: {salaryAccount.expected_salary_day}
+                  </span>
+                )}
+              </div>
+
+              <a href="/salary-account" className="salary-account-link">
+                View Account Details →
+              </a>
+            </>
+          ) : (
+            <>
+              <h2>{loading ? 'Loading...' : 'Not connected'}</h2>
+
+              <p className="account-details">
+                {loading
+                  ? 'Checking salary account...'
+                  : 'No salary account created yet.'}
+              </p>
+
+              {!loading && (
+                <a href="/salary-account" className="salary-account-link">
+                  Set Up Salary Account →
+                </a>
+              )}
+            </>
+          )}
         </div>
 
         <div className="summary-card">
@@ -428,7 +517,6 @@ function DashboardPage() {
             <h3>Recent Activity &amp; Splits</h3>
 
             <div className="activity-controls">
-
               <div className="activity-filters">
                 {(
                   ['All', 'Transactions', 'Wallets', 'Beneficiaries', 'Split Rules'] as ActivityFilter[]
@@ -461,8 +549,6 @@ function DashboardPage() {
                   <th>Amount</th>
                 </tr>
               </thead>
-
-
 
               <tbody>
                 {showTransactions && transactions.map((transaction) => (
@@ -514,7 +600,6 @@ function DashboardPage() {
                   </tr>
                 ))}
               </tbody>
-
             </table>
 
             {!loading && !hasVisibleActivity && (

@@ -12,6 +12,8 @@ import BeneficiariesPage from './pages/BeneficiariesPage'
 import SplitRulesPage from './pages/SplitRulesPage'
 import TransactionsPage from './pages/TransactionsPage'
 import TransactionDetailsPage from './pages/TransactionDetailsPage'
+import KYCPage from './pages/KYCPage'
+import SalaryAccountPage from './pages/SalaryAccountPage'
 
 import {
   apiRequest,
@@ -45,9 +47,11 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   }, [])
 
   if (checking) {
-    return <p style={{ textAlign: 'center', padding: '40px' }}>
-      Verifying your session...
-    </p>
+    return (
+      <p style={{ textAlign: 'center', padding: '40px' }}>
+        Verifying your session...
+      </p>
+    )
   }
 
   return authorized ? <>{children}</> : null
@@ -58,6 +62,22 @@ function App() {
 
   if (path === '/login') return <LoginPage />
   if (path === '/register') return <RegisterPage />
+
+  if (path === '/kyc') {
+    return (
+      <ProtectedRoute>
+        <KYCPage />
+      </ProtectedRoute>
+    )
+  }
+
+  if (path === '/salary-account') {
+    return (
+      <ProtectedRoute>
+        <SalaryAccountPage />
+      </ProtectedRoute>
+    )
+  }
 
   let page: ReactNode = null
 

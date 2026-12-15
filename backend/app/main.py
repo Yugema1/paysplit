@@ -8,6 +8,8 @@ from app.routers.wallets import router as wallets_router
 from app.routers.beneficiaries import router as beneficiaries_router
 from app.routers.split_rules import router as split_rules_router
 from app.routers.transactions import router as transactions_router
+from app.routers.kyc import router as kyc_router
+from app.routers.salary_accounts import router as salary_accounts_router
 
 
 app = FastAPI(
@@ -38,6 +40,8 @@ app.include_router(wallets_router)
 app.include_router(beneficiaries_router)
 app.include_router(split_rules_router)
 app.include_router(transactions_router)
+app.include_router(kyc_router)
+app.include_router(salary_accounts_router)
 
 
 @app.api_route("/", methods=["GET", "HEAD"])

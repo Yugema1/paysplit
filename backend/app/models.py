@@ -1,6 +1,8 @@
 import uuid
 
 from datetime import datetime, timezone
+from decimal import Decimal
+
 from sqlalchemy import (
     String,
     Boolean,
@@ -10,12 +12,12 @@ from sqlalchemy import (
     Integer,
     CheckConstraint,
     UniqueConstraint,
+    Uuid,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import Uuid
 
 from app.database import Base
-from decimal import Decimal
+
 
 def current_time():
     return datetime.now(timezone.utc)
@@ -46,6 +48,16 @@ class User(Base):
     )
     transactions: Mapped[list["Transaction"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
+    )
+    kyc_profile: Mapped["KYCProfile | None"] = relationship(
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+    salary_account: Mapped["SalaryAccount | None"] = relationship(
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
     )
 
 
@@ -130,12 +142,14 @@ class SplitRule(Base):
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE")
     )
     wallet_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("wallets.id", ondelete="CASCADE"),
-        nullable=True
+        Uuid(as_uuid=True),
+        ForeignKey("wallets.id", ondelete="CASCADE"),
+        nullable=True,
     )
     beneficiary_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("beneficiaries.id", ondelete="CASCADE"),
-        nullable=True
+        Uuid(as_uuid=True),
+        ForeignKey("beneficiaries.id", ondelete="CASCADE"),
+        nullable=True,
     )
 
     name: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -170,12 +184,14 @@ class Transaction(Base):
 
     # Optional links preserve history even if a destination is deleted.
     wallet_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("wallets.id", ondelete="SET NULL"),
-        nullable=True
+        Uuid(as_uuid=True),
+        ForeignKey("wallets.id", ondelete="SET NULL"),
+        nullable=True,
     )
     beneficiary_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("beneficiaries.id", ondelete="SET NULL"),
-        nullable=True
+        Uuid(as_uuid=True),
+        ForeignKey("beneficiaries.id", ondelete="SET NULL"),
+        nullable=True,
     )
 
     reference: Mapped[str] = mapped_column(
@@ -195,3 +211,192 @@ class Transaction(Base):
     )
 
     user: Mapped["User"] = relationship(back_populates="transactions")
+
+
+class KYCProfile(Base):
+    """
+    Stores simulated KYC progress for the PaySplit demonstration.
+
+    Do not store real identity numbers, identity documents,
+    phone numbers, or biometric information here.
+    """
+
+    __tablename__ = "kyc_profiles"
+
+    __table_args__ = (
+        CheckConstraint(
+            "profile_status IN "
+            "('Not started', 'In progress', 'Pending review', "
+            "'Approved', 'Action required', 'Rejected', "
+            "'Re-verification required')",
+            name="valid_kyc_profile_status",
+        ),
+        CheckConstraint(
+            "identity_status IN "
+            "('Not started', 'In progress', 'Pending review', "
+            "'Action required', 'Approved', 'Rejected', "
+            "'Re-verification required')",
+            name="valid_kyc_identity_status",
+        ),
+        CheckConstraint(
+            "liveness_status IN "
+            "('Not started', 'In progress', 'Pending review', "
+            "'Action required', 'Approved', 'Rejected', "
+            "'Re-verification required')",
+            name="valid_kyc_liveness_status",
+        ),
+        CheckConstraint(
+            "overall_status IN "
+            "('Not started', 'In progress', 'Pending review', "
+            "'Action required', 'Approved', 'Rejected', "
+            "'Re-verification required')",
+            name="valid_kyc_overall_status",
+        ),
+        CheckConstraint(
+            "identity_method IS NULL OR "
+            "identity_method IN ('BVN', 'NIN', 'Passport')",
+            name="valid_kyc_identity_method",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+
+    # Country selection for the demonstration.
+    country_code: Mapped[str | None] = mapped_column(
+        String(2), nullable=True
+    )
+
+    # Fictional reference only — never a real phone number.
+    demo_phone_reference: Mapped[str | None] = mapped_column(
+        String(50), nullable=True
+    )
+
+    # Selection label only; no identity number or document is stored.
+    identity_method: Mapped[str | None] = mapped_column(
+        String(20), nullable=True
+    )
+
+    profile_status: Mapped[str] = mapped_column(
+        String(30), default="Not started", nullable=False
+    )
+    identity_status: Mapped[str] = mapped_column(
+        String(30), default="Not started", nullable=False
+    )
+    liveness_status: Mapped[str] = mapped_column(
+        String(30), default="Not started", nullable=False
+    )
+
+    # Controlled by backend verification rules, not the client.
+    liveness_required: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=False,
+    )
+
+    overall_status: Mapped[str] = mapped_column(
+        String(30), default="Not started", nullable=False
+    )
+
+    # Fictional sandbox reference for simulated verification.
+    demo_verification_reference: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=current_time
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=current_time,
+        onupdate=current_time,
+    )
+
+    user: Mapped["User"] = relationship(back_populates="kyc_profile")
+
+
+class SalaryAccount(Base):
+    """
+    Stores fictional salary account details for the PaySplit demo.
+
+    These references cannot receive real bank deposits or transfers.
+    """
+
+    __tablename__ = "salary_accounts"
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('Not started', 'Pending', 'Active', 'Failed')",
+            name="valid_salary_account_status",
+        ),
+        CheckConstraint(
+            "expected_salary_day IS NULL OR "
+            "expected_salary_day BETWEEN 1 AND 31",
+            name="valid_expected_salary_day",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+
+    demo_bank_name: Mapped[str] = mapped_column(
+        String(100),
+        default="PaySplit Demo Bank",
+        nullable=False,
+    )
+
+    demo_account_name: Mapped[str] = mapped_column(
+        String(100),
+        default="DEMO USER",
+        nullable=False,
+    )
+
+    demo_account_reference: Mapped[str] = mapped_column(
+        String(50),
+        unique=True,
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        default="Not started",
+        nullable=False,
+    )
+
+    expected_salary_day: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=current_time,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=current_time,
+        onupdate=current_time,
+    )
+
+    user: Mapped["User"] = relationship(
+        back_populates="salary_account"
+    )
