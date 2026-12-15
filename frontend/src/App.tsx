@@ -15,6 +15,7 @@ import TransactionDetailsPage from './pages/TransactionDetailsPage'
 import KYCPage from './pages/KYCPage'
 import SalaryAccountPage from './pages/SalaryAccountPage'
 import ProfilePage from './pages/ProfilePage'
+import AnalyticsPage from './pages/AnalyticsPage'
 
 import {
   apiRequest,
@@ -84,6 +85,14 @@ function App() {
     return (
       <ProtectedRoute>
         <ProfilePage />
+      </ProtectedRoute>
+    )
+  }
+
+  if (path === '/analytics') {
+    return (
+      <ProtectedRoute>
+        <AnalyticsPage />
       </ProtectedRoute>
     )
   }

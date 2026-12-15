@@ -208,6 +208,7 @@ function DashboardPage() {
           <a href="/transactions">Transactions</a>
           <a href="/wallets">Destination</a>
           <a href="/split-rules">Split Rules</a>
+          <a href="/analytics">Analytics</a>
         </nav>
 
         <div className="dashboard-header-actions">
