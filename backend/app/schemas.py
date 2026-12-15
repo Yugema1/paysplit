@@ -251,6 +251,7 @@ class KYCStatusUpdate(BaseModel):
         max_length=100
     )
 
+
 # ==============================
 # Salary Account schemas - DEMO ONLY
 # ==============================
@@ -264,11 +265,40 @@ SalaryAccountStatus = Literal[
 
 
 class SalaryAccountCreate(BaseModel):
+    # Fictional demonstration information only.
+    employer_name: str = Field(
+        min_length=2,
+        max_length=150
+    )
+
+    demo_monthly_salary_amount: Decimal = Field(
+        gt=0,
+        max_digits=14,
+        decimal_places=2
+    )
+
     expected_salary_day: int = Field(ge=1, le=31)
 
 
 class SalaryAccountUpdate(BaseModel):
-    expected_salary_day: int = Field(ge=1, le=31)
+    employer_name: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=150
+    )
+
+    demo_monthly_salary_amount: Decimal | None = Field(
+        default=None,
+        gt=0,
+        max_digits=14,
+        decimal_places=2
+    )
+
+    expected_salary_day: int | None = Field(
+        default=None,
+        ge=1,
+        le=31
+    )
 
 
 class SalaryAccountResponse(BaseModel):
@@ -277,7 +307,11 @@ class SalaryAccountResponse(BaseModel):
     demo_account_name: str
     demo_account_reference: str
     status: SalaryAccountStatus
+
+    employer_name: str | None
+    demo_monthly_salary_amount: Decimal | None
     expected_salary_day: int | None
+
     created_at: datetime
     updated_at: datetime
 

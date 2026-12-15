@@ -79,6 +79,8 @@ def create_salary_account(
             f"DEMO-SAL-{uuid.uuid4().hex[:12].upper()}"
         ),
         status="Pending",
+        employer_name=data.employer_name.strip(),
+        demo_monthly_salary_amount=data.demo_monthly_salary_amount,
         expected_salary_day=data.expected_salary_day,
     )
 
@@ -90,7 +92,7 @@ def create_salary_account(
     except Exception:
         db.rollback()
         raise HTTPException(
-            status_code=500,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Could not create salary account.",
         )
 
@@ -117,9 +119,25 @@ def update_salary_account(
             detail="No salary account has been created yet.",
         )
 
-    account.expected_salary_day = data.expected_salary_day
+    update_data = data.model_dump(exclude_unset=True)
 
-    db.commit()
-    db.refresh(account)
+    if "employer_name" in update_data:
+        employer_name = update_data["employer_name"]
+
+        if employer_name is not None:
+            update_data["employer_name"] = employer_name.strip()
+
+    for field, value in update_data.items():
+        setattr(account, field, value)
+
+    try:
+        db.commit()
+        db.refresh(account)
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not update salary account.",
+        )
 
     return account

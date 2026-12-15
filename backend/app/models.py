@@ -342,6 +342,11 @@ class SalaryAccount(Base):
             "expected_salary_day BETWEEN 1 AND 31",
             name="valid_expected_salary_day",
         ),
+        CheckConstraint(
+            "demo_monthly_salary_amount IS NULL OR "
+            "demo_monthly_salary_amount > 0",
+            name="positive_demo_monthly_salary_amount",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -379,6 +384,18 @@ class SalaryAccount(Base):
         String(20),
         default="Not started",
         nullable=False,
+    )
+
+    # Fictional employer label for demonstration purposes only.
+    employer_name: Mapped[str | None] = mapped_column(
+        String(150),
+        nullable=True,
+    )
+
+    # Fictional salary amount; never use actual income information.
+    demo_monthly_salary_amount: Mapped[Decimal | None] = mapped_column(
+        Numeric(14, 2),
+        nullable=True,
     )
 
     expected_salary_day: Mapped[int | None] = mapped_column(

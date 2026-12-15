@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import './SalaryAccountPage.css'
 import logo from '../assets/logo-transparent.png'
-import { apiRequest } from '../services/api'
+import { apiRequest, clearAccessToken } from '../services/api'
 
 interface SalaryAccount {
   id: string
@@ -9,6 +9,8 @@ interface SalaryAccount {
   demo_account_name: string
   demo_account_reference: string
   status: string
+  employer_name: string | null
+  demo_monthly_salary_amount: string | number | null
   expected_salary_day: number | null
   created_at: string
   updated_at: string
@@ -16,7 +18,11 @@ interface SalaryAccount {
 
 function SalaryAccountPage() {
   const [account, setAccount] = useState<SalaryAccount | null>(null)
+
+  const [employerName, setEmployerName] = useState('')
+  const [salaryAmount, setSalaryAmount] = useState('')
   const [salaryDay, setSalaryDay] = useState('')
+
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -30,10 +36,21 @@ function SalaryAccountPage() {
         )
 
         setAccount(data)
+        setEmployerName(data.employer_name || '')
+        setSalaryAmount(
+          data.demo_monthly_salary_amount?.toString() || ''
+        )
         setSalaryDay(
           data.expected_salary_day?.toString() || ''
         )
-      } catch {
+      } catch (err) {
+        if (
+          err instanceof Error &&
+          err.message.includes('session has expired')
+        ) {
+          return
+        }
+
         // A missing account is an expected first-time state.
         setAccount(null)
       } finally {
@@ -50,7 +67,19 @@ function SalaryAccountPage() {
     setError('')
     setSuccess('')
 
+    const trimmedEmployer = employerName.trim()
+    const amount = Number(salaryAmount)
     const day = Number(salaryDay)
+
+    if (trimmedEmployer.length < 2) {
+      setError('Enter a valid fictional employer name.')
+      return
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setError('Enter a valid demonstration salary amount.')
+      return
+    }
 
     if (!Number.isInteger(day) || day < 1 || day > 31) {
       setError('Enter a valid payday between 1 and 31.')
@@ -60,32 +89,41 @@ function SalaryAccountPage() {
     setSaving(true)
 
     try {
+      const payload = {
+        employer_name: trimmedEmployer,
+        demo_monthly_salary_amount: salaryAmount,
+        expected_salary_day: day,
+      }
+
       const data = account
         ? await apiRequest<SalaryAccount>(
             '/api/salary-account/me',
             {
               method: 'PATCH',
-              body: JSON.stringify({
-                expected_salary_day: day,
-              }),
+              body: JSON.stringify(payload),
             }
           )
         : await apiRequest<SalaryAccount>(
             '/api/salary-account/me',
             {
               method: 'POST',
-              body: JSON.stringify({
-                expected_salary_day: day,
-              }),
+              body: JSON.stringify(payload),
             }
           )
 
       setAccount(data)
-      setSalaryDay(data.expected_salary_day?.toString() || '')
+      setEmployerName(data.employer_name || '')
+      setSalaryAmount(
+        data.demo_monthly_salary_amount?.toString() || ''
+      )
+      setSalaryDay(
+        data.expected_salary_day?.toString() || ''
+      )
+
       setSuccess(
         account
-          ? 'Your expected payday has been updated.'
-          : 'Your demo salary account has been created.'
+          ? 'Your demo salary account details have been updated.'
+          : 'Your demo salary account has been created successfully.'
       )
     } catch (err) {
       setError(
@@ -99,8 +137,22 @@ function SalaryAccountPage() {
   }
 
   function handleLogout() {
-    localStorage.removeItem('access_token')
+    clearAccessToken()
     window.location.replace('/login')
+  }
+
+  function formatDemoSalary(
+    amount: string | number | null
+  ): string {
+    if (amount === null || amount === undefined || amount === '') {
+      return 'Not configured'
+    }
+
+    return new Intl.NumberFormat('en-NG', {
+      style: 'currency',
+      currency: 'NGN',
+      minimumFractionDigits: 2,
+    }).format(Number(amount))
   }
 
   if (loading) {
@@ -205,8 +257,8 @@ function SalaryAccountPage() {
                 <div className="salary-empty-icon">＋</div>
                 <h3>No salary account yet</h3>
                 <p>
-                  Create your fictional PaySplit demo account by setting
-                  your expected payday below.
+                  Set up your fictional PaySplit demo salary account
+                  using the form.
                 </p>
               </div>
             )}
@@ -228,6 +280,22 @@ function SalaryAccountPage() {
                     className={`salary-account-status status-${account.status.toLowerCase()}`}
                   >
                     {account.status}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Employer</span>
+                  <strong>
+                    {account.employer_name || 'Not configured'}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Monthly demo salary</span>
+                  <strong>
+                    {formatDemoSalary(
+                      account.demo_monthly_salary_amount
+                    )}
                   </strong>
                 </div>
 
@@ -256,17 +324,63 @@ function SalaryAccountPage() {
         <aside className="salary-setup-card">
           <div className="salary-section-heading">
             <div>
-              <h2>{account ? 'Update Payday' : 'Set Up Salary Account'}</h2>
+              <h2>
+                {account
+                  ? 'Update Salary Details'
+                  : 'Set Up Salary Account'}
+              </h2>
+
               <p>
                 {account
-                  ? 'Keep your expected payday information up to date.'
-                  : 'Configure your expected salary payment day.'}
+                  ? 'Update your demonstration salary information.'
+                  : 'Enter fictional details to configure your demo salary account.'}
               </p>
             </div>
           </div>
 
           <form onSubmit={handleSubmit}>
-            <label htmlFor="salary-day">
+            <label htmlFor="employer-name">
+              Employer Name
+            </label>
+
+            <input
+              id="employer-name"
+              type="text"
+              placeholder="e.g. Demo Technologies Ltd"
+              value={employerName}
+              onChange={(event) =>
+                setEmployerName(event.target.value)
+              }
+              maxLength={150}
+              required
+            />
+
+            <small>
+              Use a fictional employer name for this demonstration.
+            </small>
+
+            <label htmlFor="salary-amount" style={{ marginTop: '20px' }}>
+              Monthly Salary Amount (Demo)
+            </label>
+
+            <input
+              id="salary-amount"
+              type="number"
+              min="0.01"
+              step="0.01"
+              placeholder="e.g. 250000"
+              value={salaryAmount}
+              onChange={(event) =>
+                setSalaryAmount(event.target.value)
+              }
+              required
+            />
+
+            <small>
+              Enter a fictional amount. This is not actual income information.
+            </small>
+
+            <label htmlFor="salary-day" style={{ marginTop: '20px' }}>
               Expected Payday
             </label>
 
@@ -277,12 +391,14 @@ function SalaryAccountPage() {
               max="31"
               placeholder="e.g. 25"
               value={salaryDay}
-              onChange={(event) => setSalaryDay(event.target.value)}
+              onChange={(event) =>
+                setSalaryDay(event.target.value)
+              }
               required
             />
 
             <small>
-              Enter the day of the month you normally expect salary.
+              Enter a day between 1 and 31.
             </small>
 
             <button
