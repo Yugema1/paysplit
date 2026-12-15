@@ -5,6 +5,7 @@ from collections import defaultdict, deque
 from threading import Lock
 from uuid import UUID
 
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -39,6 +40,10 @@ login_attempts = defaultdict(deque)
 login_attempts_lock = Lock()
 
 
+class UserProfileUpdate(BaseModel):
+    full_name: str = Field(min_length=2, max_length=150)
+
+
 def enforce_login_rate_limit(request: Request):
     client_ip = (
         request.client.host
@@ -51,7 +56,6 @@ def enforce_login_rate_limit(request: Request):
     with login_attempts_lock:
         attempts = login_attempts[client_ip]
 
-        # Remove attempts outside the 60-second window.
         while (
             attempts
             and current_time - attempts[0] >= LOGIN_WINDOW_SECONDS
@@ -129,7 +133,6 @@ def login_user(
     login_data: UserLogin,
     db: Session = Depends(get_db),
 ):
-    # Check the rate limit before processing credentials.
     enforce_login_rate_limit(request)
 
     email = str(login_data.email).lower()
@@ -188,6 +191,40 @@ def get_current_user(
 def get_profile(
     current_user: User = Depends(get_current_user),
 ):
+    return UserResponse(
+        id=str(current_user.id),
+        full_name=current_user.full_name,
+        email=current_user.email,
+        is_active=current_user.is_active,
+    )
+
+
+@router.patch("/me", response_model=UserResponse)
+def update_profile(
+    data: UserProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    full_name = data.full_name.strip()
+
+    if len(full_name) < 2:
+        raise HTTPException(
+            status_code=400,
+            detail="Full name must contain at least 2 characters.",
+        )
+
+    current_user.full_name = full_name
+
+    try:
+        db.commit()
+        db.refresh(current_user)
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not update your profile.",
+        )
+
     return UserResponse(
         id=str(current_user.id),
         full_name=current_user.full_name,

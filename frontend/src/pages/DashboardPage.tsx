@@ -258,6 +258,7 @@ function DashboardPage() {
               <div className="dashboard-dropdown profile-dropdown">
                 <strong>{user?.full_name || 'Loading profile...'}</strong>
                 <p>{user?.email}</p>
+                <a href="/profile">View Profile</a>
                 <a
                   href="/login"
                   onClick={(event) => {
